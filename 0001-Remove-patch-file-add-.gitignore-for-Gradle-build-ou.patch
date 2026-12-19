@@ -1,0 +1,174 @@
+From 028b1423d861787b55da7a1ceabb71f75599a6ac Mon Sep 17 00:00:00 2001
+From: artem2000-26 <artem2000-26@users.noreply.github.com>
+Date: Sat, 19 Dec 2026 13:15:57 +0000
+Subject: [PATCH] Remove patch file, add .gitignore for Gradle build output
+
+---
+ .gitignore                                    |   8 +
+ ...d-game-command-opens-game-modes-scre.patch | 139 ------------------
+ 2 files changed, 8 insertions(+), 139 deletions(-)
+ create mode 100644 .gitignore
+ delete mode 100644 0001-Add-Game-Menu-mod-game-command-opens-game-modes-scre.patch
+
+diff --git a/.gitignore b/.gitignore
+new file mode 100644
+index 0000000..fbe3193
+--- /dev/null
++++ b/.gitignore
+@@ -0,0 +1,8 @@
++.gradle/
++build/
++run/
++out/
++.idea/
++*.iml
++.vscode/
++.DS_Store
+diff --git a/0001-Add-Game-Menu-mod-game-command-opens-game-modes-scre.patch b/0001-Add-Game-Menu-mod-game-command-opens-game-modes-scre.patch
+deleted file mode 100644
+index 90873f9..0000000
+--- a/0001-Add-Game-Menu-mod-game-command-opens-game-modes-scre.patch
++++ /dev/null
+@@ -1,139 +0,0 @@
+-From 6dd14a7292c7cc96cd93a4cd23851b5755b60787 Mon Sep 17 00:00:00 2001
+-From: artem2000-26 <artem2000-26@users.noreply.github.com>
+-Date: Sat, 19 Dec 2026 13:11:36 +0000
+-Subject: [PATCH] Add Game Menu mod: /game command opens game modes screen
+-
+----
+- .gitignore                                    |  8 ++++
+- BUILD.txt                                     | 12 ++++++
+- gradle.properties                             |  4 ++
+- .../com/example/gamemenu/GameMenuMod.java     | 25 ++++++++++++
+- .../com/example/gamemenu/GameModesScreen.java | 39 +++++++++++++++++++
+- 5 files changed, 88 insertions(+)
+- create mode 100644 .gitignore
+- create mode 100644 BUILD.txt
+- create mode 100644 gradle.properties
+- create mode 100644 src/main/java/com/example/gamemenu/GameMenuMod.java
+- create mode 100644 src/main/java/com/example/gamemenu/GameModesScreen.java
+-
+-diff --git a/.gitignore b/.gitignore
+-new file mode 100644
+-index 0000000..fbe3193
+---- /dev/null
+-+++ b/.gitignore
+-@@ -0,0 +1,8 @@
+-+.gradle/
+-+build/
+-+run/
+-+out/
+-+.idea/
+-+*.iml
+-+.vscode/
+-+.DS_Store
+-diff --git a/BUILD.txt b/BUILD.txt
+-new file mode 100644
+-index 0000000..a64c357
+---- /dev/null
+-+++ b/BUILD.txt
+-@@ -0,0 +1,12 @@
+-+Как собрать мод «Game Menu» (/game в чате):
+-+
+-+1. Скачай MDK для NeoForge 1.21.1 (neoforged.net или GitHub NeoForgedMDK, ветка 1.21.1).
+-+2. Распакуй его. Удали папку src/main/java/com/example/examplemod/.
+-+3. Скопируй сюда из этого архива папку src/ и файл gradle.properties
+-+   (заменив файл gradle.properties из MDK).
+-+4. В build.gradle в блоке mods { } замени examplemod на gamemenu.
+-+5. В терминале в папке проекта выполни: ./gradlew build (Windows: gradlew.bat build).
+-+6. Готовый мод: build/libs/gamemenu-1.0.0.jar. Положи его в папку mods
+-+   профиля NeoForge 1.21.1.
+-+
+-+Нужна JDK 21. Для проверки можно выполнить ./gradlew runClient.
+-diff --git a/gradle.properties b/gradle.properties
+-new file mode 100644
+-index 0000000..961d2fc
+---- /dev/null
+-+++ b/gradle.properties
+-@@ -0,0 +1,4 @@
+-+mod_id=gamemenu
+-+mod_name=Game Menu
+-+mod_version=1.0.0
+-+mod_group_id=com.example.gamemenu
+-diff --git a/src/main/java/com/example/gamemenu/GameMenuMod.java b/src/main/java/com/example/gamemenu/GameMenuMod.java
+-new file mode 100644
+-index 0000000..b203b17
+---- /dev/null
+-+++ b/src/main/java/com/example/gamemenu/GameMenuMod.java
+-@@ -0,0 +1,25 @@
+-+package com.example.gamemenu;
+-+
+-+import net.minecraft.client.Minecraft;
+-+import net.neoforged.api.distmarker.Dist;
+-+import net.neoforged.fml.common.Mod;
+-+import net.neoforged.neoforge.client.event.ClientChatEvent;
+-+import net.neoforged.neoforge.common.NeoForge;
+-+
+-+// dist = Dist.CLIENT: мод загружается только на клиенте
+-+@Mod(value = GameMenuMod.MOD_ID, dist = Dist.CLIENT)
+-+public class GameMenuMod {
+-+    public static final String MOD_ID = "gamemenu";
+-+
+-+    public GameMenuMod() {
+-+        NeoForge.EVENT_BUS.addListener(this::onClientChat);
+-+    }
+-+
+-+    private void onClientChat(ClientChatEvent event) {
+-+        if (event.getMessage().trim().equalsIgnoreCase("/game")) {
+-+            // Не отправляем сообщение на сервер
+-+            event.setCanceled(true);
+-+            Minecraft.getInstance().setScreen(new GameModesScreen());
+-+        }
+-+    }
+-+}
+-diff --git a/src/main/java/com/example/gamemenu/GameModesScreen.java b/src/main/java/com/example/gamemenu/GameModesScreen.java
+-new file mode 100644
+-index 0000000..0099bbc
+---- /dev/null
+-+++ b/src/main/java/com/example/gamemenu/GameModesScreen.java
+-@@ -0,0 +1,39 @@
+-+package com.example.gamemenu;
+-+
+-+import net.minecraft.client.gui.GuiGraphics;
+-+import net.minecraft.client.gui.components.Button;
+-+import net.minecraft.client.gui.screens.Screen;
+-+import net.minecraft.network.chat.Component;
+-+
+-+public class GameModesScreen extends Screen {
+-+
+-+    public GameModesScreen() {
+-+        super(Component.literal("Режимы игры"));
+-+    }
+-+
+-+    @Override
+-+    protected void init() {
+-+        int buttonWidth = 200;
+-+        int buttonHeight = 20;
+-+
+-+        addRenderableWidget(
+-+            Button.builder(Component.literal("игра номер 1"), button -> {
+-+                // Пока пусто: сюда потом добавим логику режима
+-+            })
+-+            .bounds(width / 2 - buttonWidth / 2, height / 2 - buttonHeight / 2, buttonWidth, buttonHeight)
+-+            .build()
+-+        );
+-+    }
+-+
+-+    @Override
+-+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+-+        renderBackground(graphics, mouseX, mouseY, partialTick);
+-+        super.render(graphics, mouseX, mouseY, partialTick);
+-+        graphics.drawCenteredString(font, title, width / 2, height / 2 - 50, 0xFFFFFF);
+-+    }
+-+
+-+    @Override
+-+    public boolean isPauseScreen() {
+-+        return false;
+-+    }
+-+}
+--- 
+-2.43.0
+-
+-- 
+2.43.0
+
