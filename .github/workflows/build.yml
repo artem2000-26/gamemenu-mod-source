@@ -1,27 +1,42 @@
-package com.example.gamemenu;
+name: Build mod
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.commands.Commands;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
-import net.neoforged.neoforge.common.NeoForge;
+on:
+  push:
+  workflow_dispatch:
 
-// dist = Dist.CLIENT: мод загружается только на клиенте
-@Mod(value = GameMenuMod.MOD_ID, dist = Dist.CLIENT)
-public class GameMenuMod {
-    public static final String MOD_ID = "gamemenu";
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          path: mod
 
-    public GameMenuMod() {
-        NeoForge.EVENT_BUS.addListener(this::onRegisterClientCommands);
-    }
+      - name: Get NeoForge MDK 1.21.1
+        run: git clone --depth 1 https://github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle.git mdk
 
-    private void onRegisterClientCommands(RegisterClientCommandsEvent event) {
-        event.getDispatcher().register(
-            Commands.literal("game").executes(context -> {
-                Minecraft.getInstance().setScreen(new GameModesScreen());
-                return 1;
-            })
-        );
-    }
-}
+      - name: Copy our mod into MDK
+        run: |
+          rm -rf mdk/src/main/java/com/example/examplemod
+          rm -rf mdk/src/main/resources/assets/examplemod
+          cp -R mod/gamemenu/src/. mdk/src/
+          sed -i -E 's/^mod_id=.*/mod_id=gamemenu/; s/^mod_name=.*/mod_name=Game Menu/; s/^mod_group_id=.*/mod_group_id=com.example.gamemenu/' mdk/gradle.properties
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build
+        working-directory: mdk
+        run: |
+          chmod +x gradlew
+          ./gradlew build
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamemenu-jar
+          path: mdk/build/libs/*.jar
